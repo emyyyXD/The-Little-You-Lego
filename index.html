@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Brick Quest: The Little You</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Fredoka', sans-serif;
+            background-color: #38bdf8;
+        }
+
+        /* LEGO Studded Background Pattern */
+        .lego-bg-blue {
+            background-color: #006CB7;
+            background-image: radial-gradient(rgba(255,255,255,0.18) 25%, transparent 26%),
+                              radial-gradient(rgba(0,0,0,0.22) 25%, transparent 26%);
+            background-size: 36px 36px;
+            background-position: 0 0, 2px 3px;
+        }
+
+        .lego-bg-yellow {
+            background-color: #FFCF00;
+            background-image: radial-gradient(rgba(255,255,255,0.35) 25%, transparent 26%),
+                              radial-gradient(rgba(180,120,0,0.22) 25%, transparent 26%);
+            background-size: 32px 32px;
+            background-position: 0 0, 2px 3px;
+        }
+
+        /* 3D Plastic Brick Card & Buttons */
+        .brick-card {
+            background: #ffffff;
+            border: 4px solid #1e293b;
+            border-radius: 18px;
+            box-shadow: 0 10px 0 #1e293b, 0 16px 25px rgba(0,0,0,0.3);
+        }
+
+        .brick-btn {
+            position: relative;
+            border: 3px solid #1e293b;
+            border-radius: 14px;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+            cursor: pointer;
+        }
+        .brick-btn:active, .brick-btn.pressed {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 #1e293b !important;
+        }
+
+        .brick-btn-red {
+            background-color: #E3000B;
+            color: white;
+            box-shadow: 0 6px 0 #8f0007;
+        }
+        .brick-btn-green {
+            background-color: #00852B;
+            color: white;
+            box-shadow: 0 6px 0 #004d19;
+        }
+        .brick-btn-yellow {
+            background-color: #FFCF00;
+            color: #1e293b;
+            box-shadow: 0 6px 0 #b39200;
+        }
+        .brick-btn-blue {
+            background-color: #006CB7;
+            color: white;
+            box-shadow: 0 6px 0 #004270;
+        }
+
+        /* Decorative top studs for UI panels */
+        .brick-studs-top {
+            display: flex;
+            justify-content: space-around;
+            padding: 0 18px;
+            margin-top: -14px;
+            margin-bottom: 6px;
+        }
+        .stud-cap {
+            width: 24px;
+            height: 10px;
+            border: 3px solid #1e293b;
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="lego-bg-blue">
+
+    <!-- ==================== 1. START / TITLE SCREEN ==================== -->
+    <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 lego-bg-blue">
+        <div class="w-full max-w-md brick-card p-6 text-center relative">
+            <!-- Decorative Brick Studs on top of card -->
+            <div class="brick-studs-top">
+                <div class="stud-cap bg-[#E3000B]"></div>
+                <div class="stud-cap bg-[#FFCF00]"></div>
+                <div class="stud-cap bg-[#00852B]"></div>
+                <div class="stud-cap bg-[#006CB7]"></div>
+            </div>
+
+            <!-- Title Logo -->
+            <div class="inline-block bg-[#E3000B] text-white px-4 py-1 rounded-full border-2 border-slate-900 text-xs font-bold tracking-wider uppercase mb-2 shadow-sm">
+                1-Round LESSGOO Adventure
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 leading-tight mb-1">
+                The Little You<br><span class="text-[#006CB7]">BRICK QUEST</span>
+            </h1>
+            <p class="text-slate-600 text-xs sm:text-sm mb-3 px-2 leading-relaxed">
+                You have <span class="font-bold text-[#E3000B]">2 Hearts</span>! Collect <span class="font-bold text-amber-600">LEGO Studs</span> to buy <span class="font-bold text-[#006CB7]">Giant Size</span>, <span class="font-bold text-[#E3000B]">Fireballs</span>, or <span class="font-bold text-[#00852B]">Invincibility</span>, defeat all <span class="font-bold text-slate-900">3 Enemies</span>, and claim your Graduation Gift!
+            </p>
+
+            <!-- Minifigure Preview Canvas on Title Screen -->
+            <div class="flex justify-center mb-3">
+                <div class="bg-sky-100 border-3 border-slate-800 rounded-2xl p-2 shadow-inner">
+                    <canvas id="previewCanvas" width="110" height="100" class="w-24 h-22"></canvas>
+                </div>
+            </div>
+
+            <!-- Name Input -->
+            <div class="mb-4 text-left">
+                <label for="playerNameInput" class="block text-sm font-bold text-slate-800 mb-1 ml-1">
+                    Enter Your Hero's Name:
+                </label>
+                <input 
+                    type="text" 
+                    id="playerNameInput" 
+                    maxlength="14" 
+                    placeholder="eg: Cikgu Roger" 
+                    class="w-full px-4 py-2.5 text-lg font-bold text-slate-900 bg-yellow-50 border-3 border-slate-900 rounded-xl focus:outline-none focus:ring-4 focus:ring-yellow-400"
+                />
+            </div>
+
+            <!-- Start Button -->
+            <button id="startBtn" class="w-full py-3.5 text-xl font-bold tracking-wide brick-btn brick-btn-green uppercase">
+                Start Adventure ▶
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 2. GAMEPLAY SCREEN & HUD ==================== -->
+    <div id="gameContainer" class="fixed inset-0 z-10 hidden">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Top HUD & In-Game Power-Up Shop Bar -->
+        <div class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-col gap-2 pointer-events-none">
+            <!-- Row 1: Player, Hearts (2 HP), Studs, Enemies, Mute -->
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <!-- Player Name & 2 Hearts -->
+                    <div class="bg-white/95 border-3 border-slate-900 rounded-xl px-2.5 py-1 shadow-md flex items-center gap-2">
+                        <span id="hudPlayerName" class="font-bold text-slate-900 text-xs sm:text-sm">Cikgu Roger</span>
+                        <div id="hudHearts" class="flex items-center gap-0.5 text-sm sm:text-base leading-none" aria-label="Health">
+                            <span>❤️</span><span>❤️</span>
+                        </div>
+                    </div>
+
+                    <!-- Studs (Money) Counter -->
+                    <div class="bg-[#FFCF00] border-3 border-slate-900 rounded-xl px-2.5 py-1 shadow-md flex items-center gap-1">
+                        <span class="w-3.5 h-3.5 rounded-full bg-amber-300 border-2 border-slate-900 inline-block"></span>
+                        <span id="hudStuds" class="font-extrabold text-slate-900 text-xs sm:text-sm">0</span>
+                    </div>
+                </div>
+
+                <!-- Objective Counter & Mute Button -->
+                <div class="flex items-center gap-1.5">
+                    <div id="hudEnemyPill" class="bg-[#E3000B] text-white border-3 border-slate-900 rounded-xl px-2.5 py-1 shadow-md flex items-center gap-1">
+                        <span class="text-xs font-bold">ENEMIES:</span>
+                        <span id="hudEnemies" class="font-extrabold text-xs sm:text-sm">0/3</span>
+                    </div>
+                    <button id="muteBtn" class="pointer-events-auto bg-white border-3 border-slate-900 rounded-xl p-1.5 shadow-md active:translate-y-0.5" aria-label="Toggle Sound">
+                        <span id="muteIcon" class="text-sm sm:text-base leading-none">🔊</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Row 2: One-Tap Power-Up Brick Shop -->
+            <div class="flex items-center justify-center gap-1.5 sm:gap-2.5 pointer-events-auto">
+                <!-- Buy 1: Super Size (4 Studs) -->
+                <button id="buyGiantBtn" class="brick-btn bg-white text-slate-900 px-2.5 py-1.5 rounded-xl shadow-md flex items-center gap-1.5 text-xs sm:text-sm font-bold disabled:opacity-55" aria-label="Buy Super Size">
+                    <span class="text-base leading-none">🍄</span>
+                    <div class="text-left leading-tight">
+                        <div class="text-[11px] sm:text-xs font-extrabold">BIG</div>
+                        <div id="priceGiant" class="text-[10px] sm:text-xs text-amber-700 font-extrabold">4 Studs</div>
+                    </div>
+                </button>
+
+                <!-- Buy 2: Fire Blaster (5 Studs) -->
+                <button id="buyFireBtn" class="brick-btn bg-white text-slate-900 px-2.5 py-1.5 rounded-xl shadow-md flex items-center gap-1.5 text-xs sm:text-sm font-bold disabled:opacity-55" aria-label="Buy Fireball Blaster">
+                    <span class="text-base leading-none">🔥</span>
+                    <div class="text-left leading-tight">
+                        <div class="text-[11px] sm:text-xs font-extrabold">FIRE</div>
+                        <div id="priceFire" class="text-[10px] sm:text-xs text-amber-700 font-extrabold">5 Studs</div>
+                    </div>
+                </button>
+
+                <!-- Buy 3: Star Invincibility (6 Studs) -->
+                <button id="buyStarBtn" class="brick-btn bg-white text-slate-900 px-2.5 py-1.5 rounded-xl shadow-md flex items-center gap-1.5 text-xs sm:text-sm font-bold disabled:opacity-55" aria-label="Buy Temporary Invincibility">
+                    <span class="text-base leading-none">⭐</span>
+                    <div class="text-left leading-tight">
+                        <div class="text-[11px] sm:text-xs font-extrabold">SHIELD</div>
+                        <div id="priceStar" class="text-[10px] sm:text-xs text-amber-700 font-extrabold">6 Studs</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Dynamic Speech / Hint Toast -->
+        <div id="speechBanner" class="fixed top-28 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-all duration-300 opacity-0 scale-90">
+            <div class="bg-white border-3 border-slate-900 rounded-2xl px-4 py-2 shadow-lg text-center max-w-xs sm:max-w-md">
+                <p id="speechText" class="text-xs sm:text-sm font-bold text-slate-900"></p>
+            </div>
+        </div>
+
+        <!-- Mobile Touch Controls (Bottom Overlay) -->
+        <div id="touchControls" class="fixed bottom-4 left-0 right-0 z-20 px-4 sm:px-8 flex items-end justify-between pointer-events-none">
+            <!-- D-Pad Left / Right -->
+            <div class="flex gap-3 sm:gap-4 pointer-events-auto">
+                <button id="btnLeft" class="w-16 h-16 sm:w-20 sm:h-20 brick-btn brick-btn-yellow flex items-center justify-center text-3xl font-extrabold shadow-lg" aria-label="Move Left">
+                    ◀
+                </button>
+                <button id="btnRight" class="w-16 h-16 sm:w-20 sm:h-20 brick-btn brick-btn-yellow flex items-center justify-center text-3xl font-extrabold shadow-lg" aria-label="Move Right">
+                    ▶
+                </button>
+            </div>
+
+            <!-- Action Buttons: Fireball (when unlocked) & Jump -->
+            <div class="flex items-end gap-3 pointer-events-auto">
+                <button id="btnFire" class="hidden w-16 h-16 sm:w-20 sm:h-20 brick-btn brick-btn-blue rounded-full flex flex-col items-center justify-center text-white font-extrabold shadow-lg" aria-label="Shoot Fireball">
+                    <span class="text-xl sm:text-2xl leading-none">🔥</span>
+                    <span class="text-[10px] tracking-wider mt-0.5">FIRE</span>
+                </button>
+
+                <button id="btnJump" class="w-20 h-20 sm:w-24 sm:h-24 brick-btn brick-btn-red rounded-full flex flex-col items-center justify-center text-white font-extrabold shadow-lg" aria-label="Jump">
+                    <span class="text-2xl sm:text-3xl leading-none">▲</span>
+                    <span class="text-xs tracking-wider mt-0.5">JUMP</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. GAME OVER SCREEN ==================== -->
+    <div id="gameOverScreen" class="fixed inset-0 z-40 hidden flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs">
+        <div class="w-full max-w-sm brick-card p-6 text-center">
+            <div class="brick-studs-top">
+                <div class="stud-cap bg-[#E3000B]"></div>
+                <div class="stud-cap bg-slate-800"></div>
+                <div class="stud-cap bg-[#E3000B]"></div>
+            </div>
+
+            <div class="inline-block bg-[#E3000B] text-white px-4 py-1 rounded-full border-2 border-slate-900 text-xs font-bold tracking-wider uppercase mb-2">
+                Out of Hearts!
+            </div>
+
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-2">
+                GAME OVER
+            </h2>
+            <p id="gameOverReason" class="text-slate-600 text-sm sm:text-base font-semibold mb-5">
+                Oh no! Your minifigure ran out of health!
+            </p>
+
+            <button id="retryBtn" class="w-full py-3.5 text-lg font-bold brick-btn brick-btn-yellow uppercase tracking-wide">
+                Try Again ↻
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 4. GRADUATION FINALE SCREEN ==================== -->
+    <div id="endingScreen" class="fixed inset-0 z-40 hidden flex items-center justify-center p-4 lego-bg-yellow overflow-y-auto">
+        <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+
+        <div class="relative z-10 w-full max-w-md brick-card p-6 text-center my-auto">
+            <div class="brick-studs-top">
+                <div class="stud-cap bg-[#006CB7]"></div>
+                <div class="stud-cap bg-[#E3000B]"></div>
+                <div class="stud-cap bg-[#00852B]"></div>
+                <div class="stud-cap bg-[#FFCF00]"></div>
+            </div>
+
+            <div class="inline-block bg-[#00852B] text-white px-4 py-1 rounded-full border-2 border-slate-900 text-xs font-bold tracking-wider uppercase mb-2">
+                ★ Quest Complete ★
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
+                CONGRATULATIONS,
+            </h2>
+            <div id="gradNameDisplay" class="text-3xl sm:text-4xl font-extrabold text-[#E3000B] tracking-wide my-1 break-words">
+                ALEX!
+            </div>
+
+            <!-- Large Showcase Canvas of Graduated LEGO Minifigure -->
+            <div class="my-3 flex justify-center">
+                <div class="bg-gradient-to-b from-sky-200 to-sky-100 border-4 border-slate-900 rounded-2xl p-3 shadow-inner relative">
+                    <canvas id="gradCanvas" width="240" height="230" class="w-48 h-46 sm:w-56 sm:h-52"></canvas>
+                </div>
+            </div>
+
+            <!-- Run Stats Summary -->
+            <div class="flex justify-center gap-3 mb-4 text-xs sm:text-sm font-bold">
+                <div class="bg-yellow-100 border-2 border-slate-900 rounded-xl px-3 py-1.5 text-slate-900">
+                    Studs Left: <span id="finalStuds" class="text-amber-700 font-extrabold">0</span>
+                </div>
+                <div class="bg-green-100 border-2 border-slate-900 rounded-xl px-3 py-1.5 text-slate-900">
+                    Enemies: <span class="text-[#00852B] font-extrabold">3 / 3</span>
+                </div>
+            </div>
+
+            <p class="text-slate-700 font-semibold text-xs sm:text-sm mb-4 px-2">
+                You defeated all 3 Brick Baddies, claimed the <span class="text-slate-900 font-bold">Graduation Gown</span> &amp; <span class="text-amber-700 font-bold">LEGO Scroll</span>, and graduated! by emy
+            </p>
+
+            <button id="playAgainBtn" class="w-full py-3.5 text-lg font-bold brick-btn brick-btn-blue uppercase tracking-wide">
+                Play Again ↻
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. WEB AUDIO SYNTHESIZER (Retro + Crisp Plastic Brick Sound Effects)
+         * ============================================================================
+         */
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playTone(freq, type, duration, startTime = 0, vol = 0.15, slideTo = null) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime + startTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+                }
+
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            jump() {
+                this.init();
+                this.playTone(240, 'square', 0.18, 0, 0.12, 560);
+            }
+
+            collectStud() {
+                this.init();
+                this.playTone(987.77, 'sine', 0.08, 0, 0.14);
+                this.playTone(1318.51, 'sine', 0.18, 0.07, 0.14);
+            }
+
+            stompEnemy() {
+                this.init();
+                // Plastic brick scatter crunch + pop
+                this.playTone(320, 'square', 0.08, 0, 0.18, 110);
+                this.playTone(520, 'triangle', 0.12, 0.05, 0.18, 780);
+                this.playTone(180, 'sawtooth', 0.14, 0.08, 0.12, 60);
+            }
+
+            bumpHurt() {
+                this.init();
+                this.playTone(220, 'sawtooth', 0.15, 0, 0.16, 110);
+                this.playTone(165, 'sawtooth', 0.2, 0.12, 0.16, 85);
+            }
+
+            lockedChest() {
+                this.init();
+                this.playTone(200, 'square', 0.1, 0, 0.12);
+                this.playTone(160, 'square', 0.15, 0.11, 0.12);
+            }
+
+            powerUpBuy() {
+                this.init();
+                this.playTone(440, 'square', 0.08, 0, 0.14);
+                this.playTone(554.37, 'square', 0.08, 0.07, 0.14);
+                this.playTone(659.25, 'square', 0.08, 0.14, 0.14);
+                this.playTone(880, 'triangle', 0.22, 0.21, 0.18);
+            }
+
+            shootFireball() {
+                this.init();
+                this.playTone(720, 'sawtooth', 0.14, 0, 0.14, 190);
+            }
+
+            gameOver() {
+                this.init();
+                this.playTone(392.00, 'sawtooth', 0.18, 0.00, 0.15);
+                this.playTone(369.99, 'sawtooth', 0.18, 0.18, 0.15);
+                this.playTone(349.23, 'sawtooth', 0.18, 0.36, 0.15);
+                this.playTone(329.63, 'sawtooth', 0.45, 0.54, 0.16, 220);
+            }
+
+            graduationFanfare() {
+                this.init();
+                // Uplifting celebratory brass/chiptune melody
+                const notes = [
+                    { f: 523.25, t: 0.00, d: 0.14 }, // C5
+                    { f: 659.25, t: 0.14, d: 0.14 }, // E5
+                    { f: 783.99, t: 0.28, d: 0.14 }, // G5
+                    { f: 1046.50, t: 0.44, d: 0.35 }, // C6
+                    { f: 783.99, t: 0.82, d: 0.16 }, // G5
+                    { f: 1046.50, t: 1.02, d: 0.65 }  // C6
+                ];
+                notes.forEach(n => {
+                    this.playTone(n.f, 'triangle', n.d, n.t, 0.18);
+                    this.playTone(n.f * 0.5, 'square', n.d, n.t, 0.08);
+                });
+            }
+        }
+
+        const sfx = new SoundFX();
+
+        /**
+         * ============================================================================
+         * 2. LEGO MINIFIGURE & BRICK ART RENDERERS
+         * ============================================================================
+         */
+        function drawLegoBrick(ctx, x, y, w, h, color, darkColor, lightColor, studCount = 0) {
+            // Main brick body
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y, w, h);
+
+            // Top bevel highlight & bottom shadow
+            ctx.fillStyle = lightColor;
+            ctx.fillRect(x, y, w, 4);
+            ctx.fillStyle = darkColor;
+            ctx.fillRect(x, y + h - 5, w, 5);
+
+            // Outline
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(x, y, w, h);
+
+            // Top Studs
+            if (studCount > 0) {
+                const spacing = w / studCount;
+                const studW = Math.min(18, spacing * 0.58);
+                const studH = 7;
+                for (let i = 0; i < studCount; i++) {
+                    const sx = x + spacing * i + (spacing - studW) / 2;
+                    const sy = y - studH;
+                    ctx.fillStyle = color;
+                    ctx.fillRect(sx, sy, studW, studH);
+                    ctx.fillStyle = lightColor;
+                    ctx.fillRect(sx, sy, studW, 2.5);
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(sx, sy, studW, studH);
+                }
+            }
+        }
+
+        /**
+         * Renders the iconic LEGO Minifigure (supports normal adventure outfit, Power-Ups, OR Graduation Gown & Cap)
+         */
+        function drawLegoMinifigure(ctx, cx, bottomY, scale = 1, options = {}) {
+            const {
+                facing = 1,
+                walkCycle = 0,
+                isJumping = false,
+                graduated = false,
+                hasFirePower = false,
+                isInvincible = false,
+                invincibleHue = 0,
+                shirtColor = '#E3000B',
+                pantsColor = '#006CB7',
+                nameTag = ''
+            } = options;
+
+            ctx.save();
+            ctx.translate(cx, bottomY);
+            ctx.scale(scale, scale);
+
+            // Rainbow Invincibility Aura
+            if (isInvincible) {
+                ctx.save();
+                ctx.fillStyle = `hsla(${invincibleHue}, 95%, 55%, 0.35)`;
+                ctx.beginPath();
+                ctx.ellipse(0, -40, 26, 48, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = `hsl(${(invincibleHue + 120) % 360}, 100%, 50%)`;
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Floating Name Tag above head during gameplay
+            if (nameTag) {
+                ctx.save();
+                ctx.font = 'bold 13px Fredoka, sans-serif';
+                const textW = ctx.measureText(nameTag).width;
+                const pillW = textW + 16;
+                const pillH = 22;
+                const pillY = -98;
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(-pillW / 2, pillY, pillW, pillH, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(nameTag, 0, pillY + pillH / 2 + 1);
+                ctx.restore();
+            }
+
+            // Flip horizontally based on direction
+            ctx.scale(facing, 1);
+
+            // Dynamic shirt/pants colors when Fire Power or Rainbow Invincibility is active
+            let activeShirt = hasFirePower ? '#ffffff' : shirtColor;
+            let activePants = hasFirePower ? '#E3000B' : pantsColor;
+            if (isInvincible) {
+                activeShirt = `hsl(${invincibleHue}, 90%, 50%)`;
+                activePants = `hsl(${(invincibleHue + 180) % 360}, 90%, 45%)`;
+            }
+
+            const legSwing = isJumping ? 0.35 : Math.sin(walkCycle) * 0.45;
+            const armSwing = isJumping ? -0.85 : -Math.sin(walkCycle) * 0.45;
+
+            // --- BACK ARM ---
+            ctx.save();
+            ctx.translate(0, -44);
+            ctx.rotate(-armSwing);
+            ctx.fillStyle = graduated ? '#1e293b' : activeShirt;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(-4, 0, 9, 17, 4);
+            ctx.fill();
+            ctx.stroke();
+            // Yellow C-grip hand
+            ctx.fillStyle = '#FFCF00';
+            ctx.beginPath();
+            ctx.arc(0.5, 20, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // --- LEGS (or Graduation Gown Lower Robe) ---
+            if (graduated) {
+                // Black Graduation Gown Robe Base
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#090d16';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(-14, -24);
+                ctx.lineTo(14, -24);
+                ctx.lineTo(18, -2);
+                ctx.lineTo(-18, -2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Gold trim on gown front
+                ctx.fillStyle = '#FFCF00';
+                ctx.fillRect(-3, -24, 6, 22);
+            } else {
+                // Back Leg
+                ctx.save();
+                ctx.translate(0, -24);
+                ctx.rotate(-legSwing);
+                ctx.fillStyle = activePants;
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.2;
+                ctx.fillRect(-7, 0, 14, 22);
+                ctx.strokeRect(-7, 0, 14, 22);
+                ctx.restore();
+
+                // Front Leg
+                ctx.save();
+                ctx.translate(0, -24);
+                ctx.rotate(legSwing);
+                ctx.fillStyle = activePants;
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.2;
+                ctx.fillRect(-7, 0, 14, 22);
+                ctx.strokeRect(-7, 0, 14, 22);
+                // Brick foot toe detail
+                ctx.fillRect(-7, 17, 16, 5);
+                ctx.strokeRect(-7, 17, 16, 5);
+                ctx.restore();
+
+                // Hip piece
+                ctx.fillStyle = activePants;
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.2;
+                ctx.fillRect(-12, -27, 24, 5);
+                ctx.strokeRect(-12, -27, 24, 5);
+            }
+
+            // --- TORSO (Trapezoid LEGO Brick Body) ---
+            ctx.fillStyle = graduated ? '#1e293b' : activeShirt;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-11, -50);
+            ctx.lineTo(11, -50);
+            ctx.lineTo(15, -26);
+            ctx.lineTo(-15, -26);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            if (graduated) {
+                // V-neck white shirt & gold/red graduation stole
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(-5, -50);
+                ctx.lineTo(5, -50);
+                ctx.lineTo(0, -39);
+                ctx.closePath();
+                ctx.fill();
+
+                // Gold Graduation Stole Sash
+                ctx.fillStyle = '#FFCF00';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(-9, -50);
+                ctx.lineTo(-3, -50);
+                ctx.lineTo(-2, -25);
+                ctx.lineTo(-9, -25);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(9, -50);
+                ctx.lineTo(3, -50);
+                ctx.lineTo(2, -25);
+                ctx.lineTo(9, -25);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                // Classic LEGO brick emblem on chest (flame orange if Fire Power active)
+                ctx.fillStyle = hasFirePower ? '#f97316' : '#FFCF00';
+                ctx.fillRect(-5, -42, 10, 7);
+                ctx.strokeRect(-5, -42, 10, 7);
+            }
+
+            // --- NECK ---
+            ctx.fillStyle = '#e5b800';
+            ctx.fillRect(-5, -54, 10, 4);
+            ctx.strokeRect(-5, -54, 10, 4);
+
+            // --- HEAD (Classic Yellow Cylindrical LEGO Head) ---
+            ctx.fillStyle = '#FFCF00';
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(-12, -74, 24, 21, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Classic LEGO Eyes & Smile
+            ctx.fillStyle = '#1e293b';
+            if (graduated) {
+                // Front-facing happy celebratory face for Graduation Finale
+                ctx.beginPath();
+                ctx.arc(-4.5, -66, 2.1, 0, Math.PI * 2);
+                ctx.arc(4.5, -66, 2.1, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Big joyful open smile
+                ctx.beginPath();
+                ctx.arc(0, -61, 5.5, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.lineWidth = 2.2;
+                ctx.stroke();
+            } else {
+                // Side-profile Adventure Eye & Smile
+                ctx.beginPath();
+                ctx.arc(5, -65, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(4, -60, 4, 0.1 * Math.PI, 0.75 * Math.PI);
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // --- HEADGEAR: Top Stud, Fire Helmet, OR Graduation Mortarboard Cap ---
+            if (graduated) {
+                // Mortarboard Skullcap
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#090d16';
+                ctx.lineWidth = 2.2;
+                ctx.fillRect(-12, -79, 24, 6);
+                ctx.strokeRect(-12, -79, 24, 6);
+
+                // Mortarboard Flat Diamond Board
+                ctx.beginPath();
+                ctx.moveTo(-22, -80);
+                ctx.lineTo(0, -87);
+                ctx.lineTo(22, -80);
+                ctx.lineTo(0, -74);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Gold Button & Hanging Tassel
+                ctx.fillStyle = '#FFCF00';
+                ctx.beginPath();
+                ctx.arc(0, -80, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#FFCF00';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(0, -80);
+                ctx.lineTo(15, -77);
+                ctx.lineTo(17, -64);
+                ctx.stroke();
+            } else if (hasFirePower) {
+                // Red LEGO Fire Cap & Visor
+                ctx.fillStyle = '#E3000B';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.roundRect(-13, -80, 26, 7, 3);
+                ctx.fill();
+                ctx.stroke();
+                // Cap Brim
+                ctx.fillRect(4, -76, 13, 3.5);
+                ctx.strokeRect(4, -76, 13, 3.5);
+            } else {
+                // Iconic Top LEGO Stud
+                ctx.fillStyle = '#FFCF00';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.2;
+                ctx.fillRect(-6, -79, 12, 5);
+                ctx.strokeRect(-6, -79, 12, 5);
+            }
+
+            // --- FRONT ARM (Holding Graduation Scroll if graduated, or Fire Blaster if Fire Power!) ---
+            ctx.save();
+            if (graduated) {
+                // Raised proud arm holding the rolled diploma scroll
+                ctx.translate(12, -45);
+                ctx.rotate(-0.45);
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#090d16';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.roundRect(-4, 0, 9, 17, 4);
+                ctx.fill();
+                ctx.stroke();
+
+                // Yellow LEGO C-Hand
+                ctx.fillStyle = '#FFCF00';
+                ctx.beginPath();
+                ctx.arc(0.5, 20, 4.8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Graduation Diploma Scroll (Rolled parchment + Red Ribbon)
+                ctx.save();
+                ctx.translate(1, 20);
+                ctx.rotate(-0.6);
+                // White/Cream rolled scroll
+                ctx.fillStyle = '#FEF3C7';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(-15, -4.5, 30, 9, 3);
+                ctx.fill();
+                ctx.stroke();
+                // Scroll end swirl
+                ctx.fillStyle = '#FDE68A';
+                ctx.beginPath();
+                ctx.ellipse(14, 0, 2.5, 4.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                // Red Ribbon Bow around scroll
+                ctx.fillStyle = '#E3000B';
+                ctx.fillRect(-3, -5, 6, 10);
+                ctx.strokeRect(-3, -5, 6, 10);
+                ctx.restore();
+            } else {
+                ctx.translate(0, -44);
+                ctx.rotate(hasFirePower ? -0.45 : armSwing);
+                ctx.fillStyle = activeShirt;
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.roundRect(-4, 0, 9, 17, 4);
+                ctx.fill();
+                ctx.stroke();
+
+                // Yellow C-grip hand
+                ctx.fillStyle = '#FFCF00';
+                ctx.beginPath();
+                ctx.arc(0.5, 20, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // LEGO Stud Fire Blaster Nozzle
+                if (hasFirePower) {
+                    ctx.fillStyle = '#E3000B';
+                    ctx.fillRect(3, 16, 12, 7);
+                    ctx.strokeRect(3, 16, 12, 7);
+                    ctx.fillStyle = '#FFCF00';
+                    ctx.fillRect(15, 17, 4, 5);
+                    ctx.strokeRect(15, 17, 4, 5);
+                }
+            }
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        /**
+         * ============================================================================
+         * 3. GAME STATE, POWER-UP SHOP & SINGLE-ROUND LEVEL ARCHITECTURE
+         * ============================================================================
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let playerName = 'Eizwan';
+        let gameState = 'START'; // START, PLAYING, GAMEOVER, VICTORY
+        let animationFrameId = null;
+
+        // Responsive Canvas Dimensions
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let groundY = height - 110;
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            const bottomMargin = width < 640 ? 115 : 100;
+            const oldGroundY = groundY;
+            groundY = height - bottomMargin;
+            if (level) {
+                const diff = groundY - oldGroundY;
+                adjustLevelVerticals(diff);
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Input State
+        const keys = {
+            left: false,
+            right: false,
+            jump: false
+        };
+
+        // Power-Up Shop Prices
+        const SHOP_PRICES = {
+            giant: 4,
+            fire: 5,
+            star: 6
+        };
+
+        // Player Physics & Power-Up State (2 Hearts Health System!)
+        const player = {
+            x: 80,
+            y: 200,
+            baseW: 32,
+            baseH: 74,
+            w: 32,
+            h: 74,
+            vx: 0,
+            vy: 0,
+            baseSpeed: 5.2,
+            baseJump: -14.2,
+            gravity: 0.65,
+            grounded: false,
+            facing: 1,
+            walkCycle: 0,
+            invulnTimer: 0,
+            health: 2,
+            maxHealth: 2,
+            studs: 0,
+            // Power-ups
+            isGiant: false,
+            hasFire: false,
+            starTimer: 0, // frames remaining (600 frames = ~10 seconds)
+            fireCooldown: 0
+        };
+
+        let cameraX = 0;
+        let level = null;
+        let fireballs = [];
+        let particles = [];
+        let floatingTexts = [];
+        let speechTimeout = null;
+
+        function showSpeech(msg, duration = 2600) {
+            const banner = document.getElementById('speechBanner');
+            const text = document.getElementById('speechText');
+            text.textContent = msg;
+            banner.classList.remove('opacity-0', 'scale-90');
+            banner.classList.add('opacity-100', 'scale-100');
+            clearTimeout(speechTimeout);
+            speechTimeout = setTimeout(() => {
+                banner.classList.remove('opacity-100', 'scale-100');
+                banner.classList.add('opacity-0', 'scale-90');
+            }, duration);
+        }
+
+        function setPlayerGiant(active) {
+            if (player.isGiant === active) return;
+            const oldBottom = player.y + player.h;
+            player.isGiant = active;
+            const mult = active ? 1.42 : 1.0;
+            player.w = Math.round(player.baseW * mult);
+            player.h = Math.round(player.baseH * mult);
+            player.y = oldBottom - player.h;
+        }
+
+        function shootFireball() {
+            if (gameState !== 'PLAYING' || !player.hasFire || player.fireCooldown > 0) return;
+            player.fireCooldown = 18;
+            sfx.shootFireball();
+
+            const spawnX = player.facing === 1 ? player.x + player.w + 4 : player.x - 16;
+            const spawnY = player.y + player.h * 0.45;
+            fireballs.push({
+                x: spawnX,
+                y: spawnY,
+                vx: player.facing * 9.5,
+                vy: 2.5,
+                radius: 9,
+                life: 110
+            });
+        }
+
+        function buyPowerUp(type) {
+            if (gameState !== 'PLAYING') return;
+
+            if (type === 'giant') {
+                if (player.isGiant) {
+                    showSpeech('Already Giant Size! Acts as an extra hit shield!', 2000);
+                    return;
+                }
+                if (player.studs < SHOP_PRICES.giant) {
+                    sfx.lockedChest();
+                    showSpeech(`Need ${SHOP_PRICES.giant} Studs for Super Size!`, 2000);
+                    return;
+                }
+                player.studs -= SHOP_PRICES.giant;
+                setPlayerGiant(true);
+                sfx.powerUpBuy();
+                spawnBrickBurst(player.x + player.w / 2, player.y + player.h / 2, ['#E3000B', '#FFCF00', '#ffffff']);
+                addFloatingText(player.x + player.w / 2, player.y - 16, 'SUPER SIZE!', '#4ade80');
+                showSpeech('Super Size Activated! Bigger jump + extra hit shield!', 2600);
+            } else if (type === 'fire') {
+                if (player.hasFire) {
+                    showSpeech('Fire Blaster already equipped! Tap FIRE to shoot!', 2000);
+                    return;
+                }
+                if (player.studs < SHOP_PRICES.fire) {
+                    sfx.lockedChest();
+                    showSpeech(`Need ${SHOP_PRICES.fire} Studs for Fire Blaster!`, 2000);
+                    return;
+                }
+                player.studs -= SHOP_PRICES.fire;
+                player.hasFire = true;
+                document.getElementById('btnFire').classList.remove('hidden');
+                sfx.powerUpBuy();
+                spawnBrickBurst(player.x + player.w / 2, player.y + player.h / 2, ['#E3000B', '#f97316', '#FFCF00']);
+                addFloatingText(player.x + player.w / 2, player.y - 16, 'FIRE BLASTER!', '#f97316');
+                showSpeech('Fire Blaster Unlocked! Tap the FIRE button to blast enemies!', 2800);
+            } else if (type === 'star') {
+                if (player.studs < SHOP_PRICES.star) {
+                    sfx.lockedChest();
+                    showSpeech(`Need ${SHOP_PRICES.star} Studs for Invincibility Shield!`, 2000);
+                    return;
+                }
+                player.studs -= SHOP_PRICES.star;
+                player.starTimer = 600; // 10 seconds at 60fps
+                sfx.powerUpBuy();
+                spawnBrickBurst(player.x + player.w / 2, player.y + player.h / 2, ['#FFCF00', '#38bdf8', '#a855f7']);
+                addFloatingText(player.x + player.w / 2, player.y - 16, 'INVINCIBLE 10s!', '#FFCF00');
+                showSpeech('Invincible! Touch any Brick Enemy to smash them instantly!', 2800);
+            }
+
+            updateHUD();
+        }
+
+        function buildLevel() {
+            groundY = height - (width < 640 ? 115 : 100);
+
+            player.x = 80;
+            player.w = player.baseW;
+            player.h = player.baseH;
+            player.y = groundY - player.h;
+            player.vx = 0;
+            player.vy = 0;
+            player.grounded = true;
+            player.facing = 1;
+            player.invulnTimer = 0;
+            player.health = 2;
+            player.studs = 0;
+            player.isGiant = false;
+            player.hasFire = false;
+            player.starTimer = 0;
+            player.fireCooldown = 0;
+
+            document.getElementById('btnFire').classList.add('hidden');
+
+            cameraX = 0;
+            fireballs = [];
+            particles = [];
+            floatingTexts = [];
+
+            // Single Handcrafted LEGO Stage (~3000px) with 22 Collectible Studs & 3 Enemies
+            level = {
+                length: 3000,
+                platforms: [
+                    // Opening platforms rich with studs so player can buy first power-up early!
+                    { x: 250, y: groundY - 88, w: 130, h: 28, color: '#E3000B', dark: '#990007', light: '#ff4d56', studs: 4 },
+                    { x: 440, y: groundY - 155, w: 160, h: 28, color: '#FFCF00', dark: '#b39200', light: '#ffe666', studs: 5 },
+
+                    // Mid-level bridge & high stud caches
+                    { x: 960, y: groundY - 100, w: 130, h: 28, color: '#006CB7', dark: '#004270', light: '#3399e6', studs: 4 },
+                    { x: 1160, y: groundY - 170, w: 160, h: 28, color: '#E3000B', dark: '#990007', light: '#ff4d56', studs: 5 },
+                    { x: 1400, y: groundY - 105, w: 130, h: 28, color: '#FFCF00', dark: '#b39200', light: '#ffe666', studs: 4 },
+
+                    // Pre-finale high platforms
+                    { x: 1940, y: groundY - 100, w: 150, h: 28, color: '#006CB7', dark: '#004270', light: '#3399e6', studs: 5 },
+                    { x: 2160, y: groundY - 168, w: 140, h: 28, color: '#E3000B', dark: '#990007', light: '#ff4d56', studs: 4 },
+
+                    // Victory Gift Podium Steps
+                    { x: 2580, y: groundY - 40, w: 280, h: 40, color: '#006CB7', dark: '#004270', light: '#3399e6', studs: 8 },
+                    { x: 2630, y: groundY - 80, w: 180, h: 40, color: '#FFCF00', dark: '#b39200', light: '#ffe666', studs: 6 }
+                ],
+                // 22 Collectible LEGO Studs (plenty to buy Giant, Fireball, AND Invincibility!)
+                studs: [
+                    // Ground trail near start
+                    { x: 170, y: groundY - 30, collected: false, bob: 0.0 },
+                    { x: 210, y: groundY - 30, collected: false, bob: 0.3 },
+                    // Platform 1 & 2 studs
+                    { x: 285, y: groundY - 128, collected: false, bob: 0.6 },
+                    { x: 335, y: groundY - 128, collected: false, bob: 0.9 },
+                    { x: 475, y: groundY - 195, collected: false, bob: 1.2 },
+                    { x: 520, y: groundY - 195, collected: false, bob: 1.5 },
+                    { x: 565, y: groundY - 195, collected: false, bob: 1.8 },
+                    // Mid-section studs
+                    { x: 890, y: groundY - 30, collected: false, bob: 2.1 },
+                    { x: 1000, y: groundY - 140, collected: false, bob: 2.4 },
+                    { x: 1045, y: groundY - 140, collected: false, bob: 2.7 },
+                    { x: 1200, y: groundY - 210, collected: false, bob: 3.0 },
+                    { x: 1245, y: groundY - 210, collected: false, bob: 3.3 },
+                    { x: 1290, y: groundY - 210, collected: false, bob: 3.6 },
+                    { x: 1445, y: groundY - 145, collected: false, bob: 3.9 },
+                    // Late-stage studs
+                    { x: 1870, y: groundY - 30, collected: false, bob: 4.2 },
+                    { x: 1980, y: groundY - 140, collected: false, bob: 4.5 },
+                    { x: 2025, y: groundY - 140, collected: false, bob: 4.8 },
+                    { x: 2070, y: groundY - 140, collected: false, bob: 5.1 },
+                    { x: 2200, y: groundY - 208, collected: false, bob: 5.4 },
+                    { x: 2255, y: groundY - 208, collected: false, bob: 5.7 },
+                    { x: 2480, y: groundY - 30, collected: false, bob: 6.0 },
+                    { x: 2525, y: groundY - 30, collected: false, bob: 6.3 }
+                ],
+                // The 3 LEGO Brick Enemies
+                enemies: [
+                    {
+                        id: 1,
+                        name: 'Grumpy Brick',
+                        x: 700,
+                        y: groundY - 44,
+                        w: 44,
+                        h: 44,
+                        vx: -1.6,
+                        minX: 560,
+                        maxX: 880,
+                        color: '#E3000B',
+                        dark: '#8f0007',
+                        light: '#ff525b',
+                        alive: true,
+                        anim: 0
+                    },
+                    {
+                        id: 2,
+                        name: 'Chomper Block',
+                        x: 1620,
+                        y: groundY - 48,
+                        w: 48,
+                        h: 48,
+                        vx: -2.0,
+                        minX: 1420,
+                        maxX: 1820,
+                        color: '#1e293b',
+                        dark: '#090d16',
+                        light: '#475569',
+                        alive: true,
+                        anim: 1.2
+                    },
+                    {
+                        id: 3,
+                        name: 'Boss Brick',
+                        x: 2340,
+                        y: groundY - 52,
+                        w: 52,
+                        h: 52,
+                        vx: -2.3,
+                        minX: 2080,
+                        maxX: 2500,
+                        color: '#7e22ce',
+                        dark: '#4c1d95',
+                        light: '#a855f7',
+                        alive: true,
+                        anim: 2.4
+                    }
+                ],
+                // Giant Graduation Gift Box on Podium
+                giftBox: {
+                    x: 2685,
+                    y: groundY - 150,
+                    w: 70,
+                    h: 70,
+                    unlocked: false,
+                    bounce: 0
+                },
+                clouds: [
+                    { x: 160, y: 115, scale: 1 },
+                    { x: 580, y: 95, scale: 0.85 },
+                    { x: 1020, y: 125, scale: 1.1 },
+                    { x: 1480, y: 95, scale: 0.9 },
+                    { x: 1960, y: 120, scale: 1.05 },
+                    { x: 2550, y: 95, scale: 1 }
+                ]
+            };
+
+            updateHUD();
+        }
+
+        function adjustLevelVerticals(diff) {
+            if (!level) return;
+            player.y += diff;
+            level.platforms.forEach(p => p.y += diff);
+            level.studs.forEach(s => s.y += diff);
+            level.enemies.forEach(e => e.y += diff);
+            level.giftBox.y += diff;
+        }
+
+        function updateHUD() {
+            document.getElementById('hudPlayerName').textContent = playerName;
+            document.getElementById('hudStuds').textContent = player.studs;
+
+            // Update 2-Heart Display
+            const heartsContainer = document.getElementById('hudHearts');
+            let heartsHTML = '';
+            for (let i = 0; i < player.maxHealth; i++) {
+                heartsHTML += i < player.health ? '<span>❤️</span>' : '<span class="opacity-30">🖤</span>';
+            }
+            heartsContainer.innerHTML = heartsHTML;
+
+            // Update Power-Up Shop Buttons
+            const btnGiant = document.getElementById('buyGiantBtn');
+            const btnFire = document.getElementById('buyFireBtn');
+            const btnStar = document.getElementById('buyStarBtn');
+
+            btnGiant.disabled = player.isGiant || player.studs < SHOP_PRICES.giant;
+            document.getElementById('priceGiant').textContent = player.isGiant ? 'ACTIVE ✓' : `${SHOP_PRICES.giant} Studs`;
+            btnGiant.classList.toggle('bg-green-100', player.isGiant);
+            btnGiant.classList.toggle('ring-2', !player.isGiant && player.studs >= SHOP_PRICES.giant);
+            btnGiant.classList.toggle('ring-amber-400', !player.isGiant && player.studs >= SHOP_PRICES.giant);
+
+            btnFire.disabled = player.hasFire || player.studs < SHOP_PRICES.fire;
+            document.getElementById('priceFire').textContent = player.hasFire ? 'ACTIVE ✓' : `${SHOP_PRICES.fire} Studs`;
+            btnFire.classList.toggle('bg-orange-100', player.hasFire);
+            btnFire.classList.toggle('ring-2', !player.hasFire && player.studs >= SHOP_PRICES.fire);
+            btnFire.classList.toggle('ring-amber-400', !player.hasFire && player.studs >= SHOP_PRICES.fire);
+
+            btnStar.disabled = player.studs < SHOP_PRICES.star;
+            const starSecs = Math.ceil(player.starTimer / 60);
+            document.getElementById('priceStar').textContent = player.starTimer > 0 ? `${starSecs}s LEFT` : `${SHOP_PRICES.star} Studs`;
+            btnStar.classList.toggle('bg-yellow-200', player.starTimer > 0);
+            btnStar.classList.toggle('ring-2', player.starTimer === 0 && player.studs >= SHOP_PRICES.star);
+            btnStar.classList.toggle('ring-amber-400', player.starTimer === 0 && player.studs >= SHOP_PRICES.star);
+
+            // Update Enemies Counter
+            const defeated = level ? level.enemies.filter(e => !e.alive).length : 0;
+            document.getElementById('hudEnemies').textContent = `${defeated}/3`;
+
+            const pill = document.getElementById('hudEnemyPill');
+            if (defeated === 3) {
+                pill.classList.remove('bg-[#E3000B]');
+                pill.classList.add('bg-[#00852B]');
+                if (level && !level.giftBox.unlocked) {
+                    level.giftBox.unlocked = true;
+                    showSpeech('All 3 Enemies defeated! Grab the Graduation Gift!', 3400);
+                }
+            } else {
+                pill.classList.remove('bg-[#00852B]');
+                pill.classList.add('bg-[#E3000B]');
+            }
+        }
+
+        function defeatEnemy(enemy, methodText = 'SMASH!') {
+            enemy.alive = false;
+            sfx.stompEnemy();
+            spawnBrickBurst(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, [enemy.color, '#FFCF00', '#1e293b']);
+            updateHUD();
+
+            const remaining = level.enemies.filter(e => e.alive).length;
+            if (remaining > 0) {
+                addFloatingText(enemy.x + 20, enemy.y - 15, `${methodText} ${remaining} LEFT`, '#ffffff');
+            } else {
+                addFloatingText(enemy.x + 20, enemy.y - 15, 'ALL 3 DEFEATED!', '#4ade80');
+            }
+        }
+
+        function damagePlayer(sourceX) {
+            if (player.invulnTimer > 0 || player.starTimer > 0) return;
+
+            // If Giant Size power-up is active, shrink back to normal instead of losing a heart!
+            if (player.isGiant) {
+                setPlayerGiant(false);
+                player.invulnTimer = 75;
+                player.vy = -8.5;
+                player.vx = (player.x < sourceX) ? -8 : 8;
+                sfx.bumpHurt();
+                spawnBrickBurst(player.x + player.w / 2, player.y + player.h / 2, ['#E3000B', '#ffffff']);
+                addFloatingText(player.x + player.w / 2, player.y - 14, 'SHRANK!', '#fbbf24');
+                showSpeech('Super Size protected your heart! Watch out!', 2200);
+                updateHUD();
+                return;
+            }
+
+            // Reduce Health (2 Hearts total)
+            player.health = Math.max(0, player.health - 1);
+            updateHUD();
+
+            if (player.health <= 0) {
+                triggerGameOver();
+                return;
+            }
+
+            player.invulnTimer = 80;
+            player.vy = -8.5;
+            player.vx = (player.x < sourceX) ? -8.5 : 8.5;
+            sfx.bumpHurt();
+            addFloatingText(player.x + player.w / 2, player.y - 14, '-1 HEART!', '#ef4444');
+            showSpeech('Ouch! Only 1 Heart left! Stomp enemies or use power-ups!', 2500);
+        }
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            sfx.gameOver();
+            document.getElementById('gameContainer').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        function spawnBrickBurst(x, y, colors) {
+            for (let i = 0; i < 18; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 11,
+                    vy: -Math.random() * 10 - 3,
+                    w: 10 + Math.random() * 8,
+                    h: 7 + Math.random() * 5,
+                    color: colors[i % colors.length],
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.25,
+                    life: 55 + Math.random() * 20
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color = '#FFCF00') {
+            floatingTexts.push({ x, y, text, color, life: 45 });
+        }
+
+        /**
+         * ============================================================================
+         * 4. GAMEPLAY PHYSICS & COLLISION LOOP
+         * ============================================================================
+         */
+        function updateGame() {
+            if (gameState !== 'PLAYING') return;
+
+            // Active Speed & Jump (boosted slightly when Giant or Invincible)
+            const currentSpeed = player.starTimer > 0 ? player.baseSpeed * 1.28 : player.baseSpeed;
+            const currentJump = player.isGiant ? player.baseJump * 1.08 : player.baseJump;
+
+            // Horizontal movement
+            if (keys.left) {
+                player.vx = -currentSpeed;
+                player.facing = -1;
+            } else if (keys.right) {
+                player.vx = currentSpeed;
+                player.facing = 1;
+            } else {
+                player.vx *= 0.78;
+                if (Math.abs(player.vx) < 0.1) player.vx = 0;
+            }
+
+            // Jump trigger
+            if (keys.jump && player.grounded) {
+                player.vy = currentJump;
+                player.grounded = false;
+                sfx.jump();
+            }
+
+            // Apply gravity
+            player.vy += player.gravity;
+            if (player.vy > 15) player.vy = 15;
+
+            // Move X & Clamp to world bounds
+            player.x += player.vx;
+            if (player.x < 20) player.x = 20;
+            if (player.x + player.w > level.length - 40) player.x = level.length - 40 - player.w;
+
+            // Walk animation cycle
+            if (Math.abs(player.vx) > 0.4 && player.grounded) {
+                player.walkCycle += 0.24;
+            } else {
+                player.walkCycle = 0;
+            }
+
+            // Move Y & Platform Collisions
+            const prevBottom = player.y + player.h;
+            player.y += player.vy;
+            player.grounded = false;
+
+            // Check elevated LEGO platforms
+            for (const plat of level.platforms) {
+                const withinX = player.x + player.w - 6 > plat.x && player.x + 6 < plat.x + plat.w;
+                if (withinX && player.vy >= 0 && prevBottom <= plat.y + 10 && player.y + player.h >= plat.y) {
+                    player.y = plat.y - player.h;
+                    player.vy = 0;
+                    player.grounded = true;
+                }
+            }
+
+            // Ground baseplate collision
+            if (player.y + player.h >= groundY) {
+                player.y = groundY - player.h;
+                player.vy = 0;
+                player.grounded = true;
+            }
+
+            // Cooldowns & Power-Up Timers
+            if (player.invulnTimer > 0) player.invulnTimer--;
+            if (player.fireCooldown > 0) player.fireCooldown--;
+            if (player.starTimer > 0) {
+                player.starTimer--;
+                if (player.starTimer % 30 === 0 || player.starTimer === 0) {
+                    updateHUD();
+                }
+            }
+
+            // Collect LEGO Studs (Money)
+            for (const stud of level.studs) {
+                if (stud.collected) continue;
+                stud.bob += 0.08;
+                const dx = (player.x + player.w / 2) - stud.x;
+                const dy = (player.y + player.h / 2) - stud.y;
+                if (Math.hypot(dx, dy) < (player.isGiant ? 44 : 34)) {
+                    stud.collected = true;
+                    player.studs++;
+                    sfx.collectStud();
+                    updateHUD();
+                    addFloatingText(stud.x, stud.y - 10, '+1 STUD', '#FFCF00');
+                }
+            }
+
+            // Update Player Fireballs
+            for (let i = fireballs.length - 1; i >= 0; i--) {
+                const fb = fireballs[i];
+                fb.x += fb.vx;
+                fb.y += fb.vy;
+                fb.vy += 0.45;
+                fb.life--;
+
+                // Bounce off ground
+                if (fb.y + fb.radius >= groundY) {
+                    fb.y = groundY - fb.radius;
+                    fb.vy = -7.2;
+                }
+
+                // Bounce off platforms
+                for (const plat of level.platforms) {
+                    if (fb.x + fb.radius > plat.x && fb.x - fb.radius < plat.x + plat.w &&
+                        fb.y + fb.radius >= plat.y && fb.y - fb.radius <= plat.y + 12 && fb.vy > 0) {
+                        fb.y = plat.y - fb.radius;
+                        fb.vy = -7.2;
+                    }
+                }
+
+                // Check fireball hit on enemies
+                let hitEnemy = false;
+                for (const enemy of level.enemies) {
+                    if (!enemy.alive) continue;
+                    if (fb.x + fb.radius > enemy.x && fb.x - fb.radius < enemy.x + enemy.w &&
+                        fb.y + fb.radius > enemy.y && fb.y - fb.radius < enemy.y + enemy.h) {
+                        defeatEnemy(enemy, 'FIRE BLAST!');
+                        hitEnemy = true;
+                        break;
+                    }
+                }
+
+                if (hitEnemy || fb.life <= 0) {
+                    spawnBrickBurst(fb.x, fb.y, ['#f97316', '#FFCF00']);
+                    fireballs.splice(i, 1);
+                }
+            }
+
+            // Update & Check Collisions with the 3 LEGO Enemies
+            for (const enemy of level.enemies) {
+                if (!enemy.alive) continue;
+
+                enemy.x += enemy.vx;
+                enemy.anim += 0.12;
+                if (enemy.x <= enemy.minX) {
+                    enemy.x = enemy.minX;
+                    enemy.vx = Math.abs(enemy.vx);
+                } else if (enemy.x + enemy.w >= enemy.maxX) {
+                    enemy.x = enemy.maxX - enemy.w;
+                    enemy.vx = -Math.abs(enemy.vx);
+                }
+
+                const hitX = player.x + player.w - 5 > enemy.x && player.x + 5 < enemy.x + enemy.w;
+                const hitY = player.y + player.h > enemy.y && player.y < enemy.y + enemy.h;
+
+                if (hitX && hitY) {
+                    // 1. Star Invincibility destroys enemy on ANY contact!
+                    if (player.starTimer > 0) {
+                        defeatEnemy(enemy, 'SHIELD SMASH!');
+                    } else {
+                        // 2. Stomping from above defeats enemy!
+                        const isStomp = player.vy > 0 && (prevBottom <= enemy.y + enemy.h * 0.58);
+                        if (isStomp) {
+                            player.vy = -10.5;
+                            defeatEnemy(enemy, 'STOMP!');
+                        } else {
+                            // 3. Otherwise player takes damage (loses Giant size OR 1 Heart)
+                            damagePlayer(enemy.x);
+                        }
+                    }
+                }
+            }
+
+            // Check Giant Graduation Gift Box
+            const gift = level.giftBox;
+            gift.bounce += 0.07;
+            const touchGiftX = player.x + player.w > gift.x && player.x < gift.x + gift.w;
+            const touchGiftY = player.y + player.h > gift.y && player.y < gift.y + gift.h;
+
+            if (touchGiftX && touchGiftY) {
+                const remaining = level.enemies.filter(e => e.alive).length;
+                if (remaining === 0) {
+                    triggerVictory();
+                    return;
+                } else if (player.invulnTimer === 0) {
+                    player.invulnTimer = 45;
+                    player.vx = -6;
+                    player.vy = -6;
+                    sfx.lockedChest();
+                    showSpeech(`Gift Locked! Defeat ${remaining} more Brick Enem${remaining > 1 ? 'ies' : 'y'} first!`, 2600);
+                }
+            }
+
+            // Update Brick Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.45;
+                p.rot += p.vRot;
+                p.life--;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Update Floating Text
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 1.1;
+                ft.life--;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            // Smooth Camera Tracking
+            const targetCamX = player.x - width * 0.35;
+            cameraX += (targetCamX - cameraX) * 0.14;
+            if (cameraX < 0) cameraX = 0;
+            if (cameraX > level.length - width) cameraX = Math.max(0, level.length - width);
+        }
+
+        /**
+         * ============================================================================
+         * 5. RENDERING THE LEGO WORLD
+         * ============================================================================
+         */
+        function drawLegoCloud(ctx, x, y, scale) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+            drawLegoBrick(ctx, 0, 20, 96, 22, '#ffffff', '#cbd5e1', '#ffffff', 0);
+            drawLegoBrick(ctx, 18, 0, 60, 20, '#ffffff', '#e2e8f0', '#ffffff', 2);
+            ctx.restore();
+        }
+
+        function drawLegoEnemy(ctx, enemy) {
+            const squish = Math.sin(enemy.anim) * 2;
+            const ex = enemy.x;
+            const ey = enemy.y + squish;
+            const ew = enemy.w;
+            const eh = enemy.h - squish;
+
+            // Brick Monster Body with 2 Studs on top
+            drawLegoBrick(ctx, ex, ey, ew, eh, enemy.color, enemy.dark, enemy.light, 2);
+
+            // Angry LEGO Eyes & Eyebrows
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(ex + 8, ey + 12, 10, 10);
+            ctx.fillRect(ex + ew - 18, ey + 12, 10, 10);
+
+            // Pupils look in walking direction
+            const pupilShift = enemy.vx > 0 ? 3 : 0;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(ex + 10 + pupilShift, ey + 15, 5, 5);
+            ctx.fillRect(ex + ew - 16 + pupilShift, ey + 15, 5, 5);
+
+            // Angry Slanted Brows
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(ex + 6, ey + 9);
+            ctx.lineTo(ex + 19, ey + 14);
+            ctx.moveTo(ex + ew - 6, ey + 9);
+            ctx.lineTo(ex + ew - 19, ey + 14);
+            ctx.stroke();
+
+            // Zig-zag brick teeth
+            ctx.fillStyle = '#FFCF00';
+            ctx.fillRect(ex + 10, ey + eh - 12, ew - 20, 6);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.8;
+            ctx.strokeRect(ex + 10, ey + eh - 12, ew - 20, 6);
+        }
+
+        function drawGiftBox(ctx, gift) {
+            const floatOffset = gift.unlocked ? Math.sin(gift.bounce) * 5 : 0;
+            const gx = gift.x;
+            const gy = gift.y + floatOffset;
+            const gw = gift.w;
+            const gh = gift.h;
+
+            // Glow aura when unlocked
+            if (gift.unlocked) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(255, 207, 0, 0.35)';
+                ctx.beginPath();
+                ctx.arc(gx + gw / 2, gy + gh / 2, 56 + Math.sin(gift.bounce * 2) * 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Main Gift Box Brick
+            drawLegoBrick(ctx, gx, gy, gw, gh, '#E3000B', '#990007', '#ff4d56', 0);
+
+            // Vertical & Horizontal Gold Ribbon Bricks
+            ctx.fillStyle = '#FFCF00';
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2;
+            ctx.fillRect(gx + gw / 2 - 8, gy, 16, gh);
+            ctx.strokeRect(gx + gw / 2 - 8, gy, 16, gh);
+
+            ctx.fillRect(gx, gy + gh / 2 - 7, gw, 14);
+            ctx.strokeRect(gx, gy + gh / 2 - 7, gw, 14);
+
+            // LEGO Brick Bow on Top
+            drawLegoBrick(ctx, gx + 12, gy - 14, 20, 14, '#FFCF00', '#b39200', '#ffe666', 1);
+            drawLegoBrick(ctx, gx + gw - 32, gy - 14, 20, 14, '#FFCF00', '#b39200', '#ffe666', 1);
+
+            // Status Badge (Padlock or Open Star!)
+            ctx.fillStyle = gift.unlocked ? '#00852B' : '#1e293b';
+            ctx.beginPath();
+            ctx.roundRect(gx + gw / 2 - 22, gy - 38, 44, 20, 6);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(gift.unlocked ? 'OPEN!' : 'LOCKED', gx + gw / 2, gy - 24);
+        }
+
+        function renderGame() {
+            // Sky Gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+            skyGrad.addColorStop(0, '#0284c7');
+            skyGrad.addColorStop(0.65, '#38bdf8');
+            skyGrad.addColorStop(1, '#bae6fd');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Parallax LEGO Clouds
+            for (const c of level.clouds) {
+                const screenX = ((c.x - cameraX * 0.35) % (level.length + 200));
+                drawLegoCloud(ctx, screenX, c.y, c.scale);
+            }
+
+            ctx.save();
+            ctx.translate(-cameraX, 0);
+
+            // Distant LEGO Hills (Decorative background bricks)
+            const hillPositions = [220, 780, 1360, 1950, 2500];
+            hillPositions.forEach((hx, idx) => {
+                const hHeight = idx % 2 === 0 ? 110 : 80;
+                drawLegoBrick(ctx, hx, groundY - hHeight, 140, hHeight, '#38a169', '#276749', '#68d391', 4);
+            });
+
+            // Green LEGO Baseplate Ground with repeating Studs
+            const startTile = Math.floor(cameraX / 64) * 64;
+            const endTile = cameraX + width + 128;
+            for (let gx = startTile; gx < endTile; gx += 64) {
+                // Top green grass brick plate
+                drawLegoBrick(ctx, gx, groundY, 64, 24, '#00852B', '#004d19', '#22c55e', 2);
+                // Earth/tan brick layer beneath
+                drawLegoBrick(ctx, gx, groundY + 24, 64, height - groundY, '#b45309', '#78350f', '#d97706', 0);
+            }
+
+            // Elevated LEGO Platforms
+            for (const plat of level.platforms) {
+                drawLegoBrick(ctx, plat.x, plat.y, plat.w, plat.h, plat.color, plat.dark, plat.light, plat.studs);
+            }
+
+            // Collectible Golden LEGO Studs
+            for (const stud of level.studs) {
+                if (stud.collected) continue;
+                const sy = stud.y + Math.sin(stud.bob) * 4;
+                ctx.save();
+                ctx.translate(stud.x, sy);
+                // Outer stud coin
+                ctx.fillStyle = '#FFCF00';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                // Inner raised LEGO stud ring
+                ctx.strokeStyle = '#b39200';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Giant Graduation Gift Box
+            drawGiftBox(ctx, level.giftBox);
+
+            // Living Brick Enemies
+            for (const enemy of level.enemies) {
+                if (enemy.alive) {
+                    drawLegoEnemy(ctx, enemy);
+                }
+            }
+
+            // Active Bouncing LEGO Fireballs
+            for (const fb of fireballs) {
+                ctx.save();
+                ctx.translate(fb.x, fb.y);
+                ctx.fillStyle = '#E3000B';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, fb.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFCF00';
+                ctx.beginPath();
+                ctx.arc(0, 0, fb.radius * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Player Minifigure (scaled up if Giant Size active; rainbow if Star Shield active)
+            if (player.invulnTimer === 0 || Math.floor(player.invulnTimer / 4) % 2 === 0) {
+                const figScale = player.isGiant ? 1.42 : 1.0;
+                const hue = (Date.now() * 0.45) % 360;
+                drawLegoMinifigure(ctx, player.x + player.w / 2, player.y + player.h, figScale, {
+                    facing: player.facing,
+                    walkCycle: player.walkCycle,
+                    isJumping: !player.grounded,
+                    graduated: false,
+                    hasFirePower: player.hasFire,
+                    isInvincible: player.starTimer > 0,
+                    invincibleHue: hue,
+                    nameTag: playerName
+                });
+            }
+
+            // Flying LEGO Brick Particles
+            for (const p of particles) {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                drawLegoBrick(ctx, -p.w / 2, -p.h / 2, p.w, p.h, p.color, '#0f172a', '#ffffff', 1);
+                ctx.restore();
+            }
+
+            // Floating Score / Popups
+            for (const ft of floatingTexts) {
+                ctx.save();
+                ctx.font = 'bold 16px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            updateGame();
+            renderGame();
+            if (gameState === 'PLAYING') {
+                animationFrameId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. GRADUATION FINALE & CONFETTI CELEBRATION
+         * ============================================================================
+         */
+        let confettiAnimId = null;
+
+        function triggerVictory() {
+            gameState = 'VICTORY';
+            sfx.graduationFanfare();
+
+            document.getElementById('gameContainer').classList.add('hidden');
+            const endingScreen = document.getElementById('endingScreen');
+            endingScreen.classList.remove('hidden');
+
+            document.getElementById('gradNameDisplay').textContent = `${playerName.toUpperCase()}!`;
+            document.getElementById('finalStuds').textContent = player.studs;
+
+            // Draw the Hero LEGO Minifigure wearing Graduation Gown, Cap, and holding Scroll!
+            const gradCanvas = document.getElementById('gradCanvas');
+            const gCtx = gradCanvas.getContext('2d');
+            gCtx.clearRect(0, 0, gradCanvas.width, gradCanvas.height);
+
+            // Ceremonial LEGO Podium inside showcase
+            drawLegoBrick(gCtx, 45, 196, 150, 26, '#006CB7', '#004270', '#3399e6', 4);
+            drawLegoBrick(gCtx, 70, 174, 100, 22, '#E3000B', '#990007', '#ff4d56', 2);
+
+            // Render Graduated Minifigure standing proudly on podium
+            drawLegoMinifigure(gCtx, 116, 174, 1.82, {
+                facing: 1,
+                walkCycle: 0,
+                isJumping: false,
+                graduated: true
+            });
+
+            startConfetti();
+        }
+
+        function startConfetti() {
+            const cCanvas = document.getElementById('confettiCanvas');
+            const cCtx = cCanvas.getContext('2d');
+            cCanvas.width = window.innerWidth;
+            cCanvas.height = window.innerHeight;
+
+            const colors = ['#E3000B', '#006CB7', '#00852B', '#FFCF00', '#ffffff'];
+            const pieces = Array.from({ length: 65 }, () => ({
+                x: Math.random() * cCanvas.width,
+                y: Math.random() * cCanvas.height - cCanvas.height,
+                w: 8 + Math.random() * 8,
+                h: 6 + Math.random() * 6,
+                vy: 2 + Math.random() * 3.5,
+                vx: (Math.random() - 0.5) * 2,
+                rot: Math.random() * Math.PI * 2,
+                vRot: (Math.random() - 0.5) * 0.12,
+                color: colors[Math.floor(Math.random() * colors.length)]
+            }));
+
+            function animateConfetti() {
+                if (gameState !== 'VICTORY') return;
+                cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+
+                for (const p of pieces) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vRot;
+
+                    if (p.y > cCanvas.height + 20) {
+                        p.y = -20;
+                        p.x = Math.random() * cCanvas.width;
+                    }
+
+                    cCtx.save();
+                    cCtx.translate(p.x, p.y);
+                    cCtx.rotate(p.rot);
+                    cCtx.fillStyle = p.color;
+                    cCtx.strokeStyle = '#1e293b';
+                    cCtx.lineWidth = 1.5;
+                    cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    cCtx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    cCtx.restore();
+                }
+                confettiAnimId = requestAnimationFrame(animateConfetti);
+            }
+            animateConfetti();
+        }
+
+        /**
+         * ============================================================================
+         * 7. CONTROLS & UI EVENT BINDINGS
+         * ============================================================================
+         */
+        function drawStartPreview() {
+            const pCanvas = document.getElementById('previewCanvas');
+            const pCtx = pCanvas.getContext('2d');
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+            drawLegoMinifigure(pCtx, 55, 98, 1.05, {
+                facing: 1,
+                graduated: false
+            });
+        }
+
+        function bindTouchButton(btnId, keyName) {
+            const btn = document.getElementById(btnId);
+
+            const press = (e) => {
+                e.preventDefault();
+                keys[keyName] = true;
+                btn.classList.add('pressed');
+            };
+            const release = (e) => {
+                e.preventDefault();
+                keys[keyName] = false;
+                btn.classList.remove('pressed');
+            };
+
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('touchcancel', release, { passive: false });
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+        }
+
+        bindTouchButton('btnLeft', 'left');
+        bindTouchButton('btnRight', 'right');
+        bindTouchButton('btnJump', 'jump');
+
+        // Fireball Touch Button
+        const btnFire = document.getElementById('btnFire');
+        btnFire.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            btnFire.classList.add('pressed');
+            shootFireball();
+        }, { passive: false });
+        btnFire.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            btnFire.classList.remove('pressed');
+        }, { passive: false });
+        btnFire.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            btnFire.classList.add('pressed');
+            shootFireball();
+        });
+        btnFire.addEventListener('mouseup', () => btnFire.classList.remove('pressed'));
+
+        // Power-Up Shop Button Listeners
+        document.getElementById('buyGiantBtn').addEventListener('click', () => buyPowerUp('giant'));
+        document.getElementById('buyFireBtn').addEventListener('click', () => buyPowerUp('fire'));
+        document.getElementById('buyStarBtn').addEventListener('click', () => buyPowerUp('star'));
+
+        // Keyboard Support (Desktop testing)
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = true;
+            if (e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'Enter') shootFireball();
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
+        });
+
+        function startNewRun(speechMessage) {
+            keys.left = false;
+            keys.right = false;
+            keys.jump = false;
+
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('endingScreen').classList.add('hidden');
+            document.getElementById('gameContainer').classList.remove('hidden');
+
+            resizeCanvas();
+            buildLevel();
+            gameState = 'PLAYING';
+            showSpeech(speechMessage, 3200);
+            cancelAnimationFrame(animationFrameId);
+            gameLoop();
+        }
+
+        // Start Adventure Button
+        document.getElementById('startBtn').addEventListener('click', () => {
+            sfx.init();
+            const rawName = document.getElementById('playerNameInput').value.trim();
+            playerName = rawName.length > 0 ? rawName : 'Eizwan EizTzy';
+            startNewRun(`Go ${playerName}! Collect Studs for power-ups & defeat all 3 enemies!`);
+        });
+
+        // Retry Button on Game Over Screen
+        document.getElementById('retryBtn').addEventListener('click', () => {
+            sfx.init();
+            startNewRun(`Try again, ${playerName}! You have 2 Hearts!`);
+        });
+
+        // Mute Toggle
+        document.getElementById('muteBtn').addEventListener('click', () => {
+            const isMuted = sfx.toggleMute();
+            document.getElementById('muteIcon').textContent = isMuted ? '🔇' : '🔊';
+        });
+
+        // Play Again Button: return to the initial name-entry screen without reloading
+        document.getElementById('playAgainBtn').addEventListener('click', () => {
+            cancelAnimationFrame(confettiAnimId);
+            cancelAnimationFrame(animationFrameId);
+            gameState = 'START';
+
+            document.getElementById('endingScreen').classList.add('hidden');
+            document.getElementById('gameContainer').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+            document.getElementById('playerNameInput').value = '';
+
+            resizeCanvas();
+            drawStartPreview();
+        });
+
+        // Initialize on Window Load
+        window.onload = () => {
+            resizeCanvas();
+            drawStartPreview();
+        };
+    </script>
+</body>
+</html>
